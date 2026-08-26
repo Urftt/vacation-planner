@@ -1,0 +1,865 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet data-dc-atomics>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Libre+Franklin:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<script src="./image-slot.js"></script>
+<script src="https://unpkg.com/d3@7.9.0/dist/d3.min.js" integrity="sha384-CjloA8y00+1SDAUkjs099PVfnY2KmDC2BZnws9kh8D/lX1s46w6EPhpXdqMfjK6i" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/topojson-client@3.1.0/dist/topojson-client.min.js" integrity="sha384-Ukv1p/xTma6P4/2bY5KzWBw+ydSpXmhCMtyciIQVDJ1RmOxtCYNMF1uXT9T63H67" crossorigin="anonymous"></script>
+<script src="./asia-map.js"></script>
+<style>
+body{margin:0}
+a{color:oklch(0.5 0.09 165)}
+a:hover{color:oklch(0.42 0.09 165)}
+image-slot[data-avatar-thumb]::part(empty){display:none}
+.hub-remove{opacity:0}
+.hub-card:hover .hub-remove{opacity:1}
+.hub-remove:hover{color:#b3261e !important}
+</style>
+</helmet>
+<div style="min-height:100vh;background:oklch(0.98 0.006 95);font-family:'Libre Franklin',sans-serif;color:oklch(0.22 0.01 95)">
+
+  <sc-if value="{{isTripsList}}" hint-placeholder-val="{{true}}">
+    <div style="max-width:900px;margin:0 auto;padding:64px 32px">
+      <h1 style="font-size:26px;font-weight:800;letter-spacing:-0.01em;margin:0 0 8px">Your trips</h1>
+      <p style="font-size:14px;color:oklch(0.48 0.01 95);margin:0 0 32px">Pick a trip to open its planner.</p>
+      <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:20px">
+        <sc-for list="{{trips}}" as="trip" hint-placeholder-count="1">
+          <div onClick="{{trip.open}}" style="background:#fff;border:1px solid oklch(0.88 0.006 95);border-radius:14px;padding:22px;cursor:pointer;display:flex;flex-direction:column;gap:6px">
+            <div style="font-size:17px;font-weight:700;letter-spacing:-0.01em">{{ trip.name }}</div>
+            <div style="font-size:13px;color:oklch(0.5 0.01 95)">{{ trip.subtitle }}</div>
+            <div style="font-size:12.5px;color:oklch(0.55 0.01 95)">{{ trip.travelers }}</div>
+          </div>
+        </sc-for>
+        <div style="border:1px dashed oklch(0.82 0.006 95);border-radius:14px;padding:22px;display:flex;align-items:center;justify-content:center;color:oklch(0.6 0.01 95);font-size:13.5px;text-align:center">+ New trip</div>
+      </div>
+    </div>
+  </sc-if>
+
+  <sc-if value="{{showDashboard}}" hint-placeholder-val="{{false}}">
+  <div style="position:sticky;top:0;z-index:20;background:oklch(0.995 0.004 95);border-bottom:1px solid oklch(0.88 0.006 95);display:flex;align-items:center;gap:28px;padding:0 32px">
+    <button onClick="{{backToTrips}}" style="border:none;background:none;cursor:pointer;padding:16px 0;font-family:inherit;font-weight:800;font-size:16px;letter-spacing:-0.01em;white-space:nowrap;color:inherit" title="Back to trips">← Southeast Asia — Spring '27</button>
+    <div style="display:flex;gap:4px;overflow-x:auto">
+      <sc-for list="{{tabs}}" as="tab" hint-placeholder-count="6">
+        <button onClick="{{tab.select}}" style="border:none;cursor:pointer;padding:9px 16px;border-radius:8px;font-family:inherit;font-size:14px;font-weight:600;margin:10px 0;white-space:nowrap;background:{{tab.bg}};color:{{tab.color}}" style-hover="{{tab.hoverStyle}}">{{ tab.name }}</button>
+      </sc-for>
+    </div>
+  </div>
+
+  <sc-if value="{{isOverview}}" hint-placeholder-val="{{true}}">
+  <div style="max-width:1180px;margin:0 auto;padding:44px 32px 80px">
+    <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:16px;margin-bottom:28px">
+      <div style="display:flex;gap:10px;flex-wrap:wrap;flex:1;min-width:0">
+        <sc-for list="{{tripFacts}}" as="fact" hint-placeholder-count="4">
+          <div style="background:#fff;border:1px solid oklch(0.9 0.006 95);border-radius:10px;padding:9px 14px;font-size:12.5px;white-space:nowrap">
+            <span style="color:oklch(0.55 0.01 95)">{{ fact.label }} —</span> <span style="font-weight:600">{{ fact.value }}</span>
+          </div>
+        </sc-for>
+      </div>
+      <div style="display:flex;background:oklch(0.94 0.006 95);border-radius:9px;padding:3px;flex-shrink:0">
+        <button onClick="{{setCards}}" style="border:none;cursor:pointer;font-family:inherit;font-size:13px;font-weight:600;padding:8px 14px;border-radius:7px;background:{{cardsBg}};color:{{cardsColor}}">Map</button>
+        <button onClick="{{setTable}}" style="border:none;cursor:pointer;font-family:inherit;font-size:13px;font-weight:600;padding:8px 14px;border-radius:7px;background:{{tableBg}};color:{{tableColor}}">Compare table</button>
+      </div>
+    </div>
+
+    <sc-if value="{{compareMode}}" hint-placeholder-val="{{false}}">
+      <div style="overflow-x:auto;border:1px solid oklch(0.88 0.006 95);border-radius:12px;background:#fff">
+        <table style="border-collapse:collapse;width:100%;font-size:13px">
+          <thead>
+            <tr>
+              <th style="text-align:left;padding:11px 16px;border-bottom:1px solid oklch(0.88 0.006 95);font-size:11px;text-transform:uppercase;letter-spacing:0.05em;color:oklch(0.48 0.01 95);white-space:nowrap">Factor</th>
+              <sc-for list="{{countryNames}}" as="cn" hint-placeholder-count="5">
+                <th style="text-align:left;padding:11px 16px;border-bottom:1px solid oklch(0.88 0.006 95);font-weight:700;white-space:nowrap;min-width:170px">{{ cn.name }}</th>
+              </sc-for>
+            </tr>
+          </thead>
+          <tbody>
+            <sc-for list="{{factorRows}}" as="row" hint-placeholder-count="6">
+              <tr>
+                <td style="padding:10px 16px;border-bottom:1px solid oklch(0.92 0.006 95);font-weight:600;white-space:nowrap;vertical-align:top;color:oklch(0.4 0.01 95)">{{ row.label }}</td>
+                <sc-for list="{{row.cells}}" as="cell" hint-placeholder-count="5">
+                  <td style="padding:10px 16px;border-bottom:1px solid oklch(0.92 0.006 95);line-height:1.4;vertical-align:top">{{ cell.text }}</td>
+                </sc-for>
+              </tr>
+            </sc-for>
+          </tbody>
+        </table>
+      </div>
+      <p style="font-size:12px;color:oklch(0.55 0.01 95);margin:10px 2px 0">Short version for scanning — click a country's card on the map, or open its tab, for the full write-up.</p>
+    </sc-if>
+
+    <sc-if value="{{!compareMode}}" hint-placeholder-val="{{true}}">
+      <div style="display:grid;grid-template-columns:1.5fr 1fr;gap:20px;align-items:start">
+        <div style="border:1px solid oklch(0.88 0.006 95);border-radius:14px;overflow:hidden;height:560px;background:#e4eef0">
+          <x-import component-from-global-scope="asia-map" selected-id="{{ mapSelectedId }}" removed-ids="{{ removedIdsJoined }}" hint-size="100%,560px" style="width:100%;height:560px;display:block"></x-import>
+        </div>
+        <div style="border:1px solid oklch(0.88 0.006 95);border-radius:14px;background:#fff;padding:24px;position:sticky;top:76px;height:560px;box-sizing:border-box;overflow-y:auto;display:flex;flex-direction:column;gap:16px">
+          <div style="display:flex;align-items:center;gap:12px">
+            <button onClick="{{mapSelected.openPhotos}}" style="width:64px;height:64px;border-radius:50%;padding:0;cursor:pointer;flex-shrink:0;border:none;background:none" title="View photos">
+              <image-slot data-avatar-thumb="true" id="thumb-{{ mapSelected.id }}" shape="circle" style="width:100%;height:100%;pointer-events:none" placeholder=""></image-slot>
+            </button>
+            <div style="font-size:22px;font-weight:800;letter-spacing:-0.01em">{{ mapSelected.name }}</div>
+          </div>
+          <div style="display:flex;gap:6px;flex-wrap:wrap">
+            <sc-for list="{{mapSelected.tags}}" as="tag" hint-placeholder-count="4">
+              <span style="font-size:11.5px;font-weight:600;background:oklch(0.94 0.03 165);color:oklch(0.4 0.09 165);padding:4px 10px;border-radius:100px">{{ tag.text }}</span>
+            </sc-for>
+          </div>
+          <p style="font-size:14px;font-weight:600;line-height:1.5;margin:0">{{ mapSelected.oneLiner }}</p>
+          <div style="display:flex;flex-direction:column;gap:8px;font-size:12.5px">
+            <div><span style="font-weight:600">Flight —</span> {{ mapSelected.shortFlight }}</div>
+            <div><span style="font-weight:600">April —</span> {{ mapSelected.shortClimate }}</div>
+            <div><span style="font-weight:600">Est. cost —</span> {{ mapSelected.costEstimate }}</div>
+          </div>
+          <div>
+            <div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.05em;color:oklch(0.48 0.01 95);margin-bottom:8px">Candidate hubs</div>
+            <div style="display:flex;flex-direction:column;gap:8px">
+              <sc-for list="{{mapSelected.hubList}}" as="hub" hint-placeholder-count="3">
+                <div style="display:flex;align-items:baseline;gap:10px;font-size:13px">
+                  <div style="width:20px;height:20px;border-radius:50%;background:oklch(0.94 0.03 165);color:oklch(0.4 0.09 165);font-size:11px;font-weight:700;display:flex;align-items:center;justify-content:center;flex-shrink:0">{{ hub.n }}</div>
+                  <span style="font-weight:600">{{ hub.name }}</span>
+                </div>
+              </sc-for>
+            </div>
+          </div>
+          <div style="display:flex;gap:10px;margin-top:4px">
+            <button onClick="{{mapSelected.openDetail}}" style="flex:1;border:1px solid oklch(0.85 0.006 95);background:#fff;font-family:inherit;font-weight:600;font-size:13px;padding:11px 14px;border-radius:10px;cursor:pointer">Details</button>
+            <button onClick="{{mapSelected.toggleShortlist}}" style="flex:1;border:1px solid oklch(0.85 0.006 95);background:#fff;color:oklch(0.5 0.01 95);font-family:inherit;font-weight:600;font-size:13px;padding:11px 14px;border-radius:10px;cursor:pointer">{{ mapSelected.shortlistLabel }}</button>
+            <sc-if value="{{!mapSelected.isRemoved}}" hint-placeholder-val="{{true}}">
+              <button onClick="{{mapSelected.planHubs}}" style="flex:1;border:none;background:oklch(0.55 0.09 165);color:#fff;font-family:inherit;font-weight:700;font-size:13px;padding:11px 14px;border-radius:10px;cursor:pointer">Build a trip →</button>
+            </sc-if>
+          </div>
+        </div>
+      </div>
+    </sc-if>
+  </div>
+  </sc-if>
+
+  <sc-for list="{{countries}}" as="c" hint-placeholder-count="5">
+    <sc-if value="{{c.isActive}}">
+      <div style="max-width:1180px;margin:0 auto;padding:36px 32px 80px">
+        <a href="#" onClick="{{backToOverview}}" style="font-size:13px;font-weight:600;text-decoration:none;color:oklch(0.48 0.01 95)">← Overview</a>
+        <h1 style="font-size:28px;font-weight:800;letter-spacing:-0.01em;margin:10px 0 8px">{{ c.name }}</h1>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px">
+          <sc-for list="{{c.tags}}" as="tag" hint-placeholder-count="4">
+            <span style="font-size:12px;font-weight:600;background:oklch(0.94 0.03 165);color:oklch(0.4 0.09 165);padding:5px 11px;border-radius:100px">{{ tag.text }}</span>
+          </sc-for>
+        </div>
+        <p style="font-size:15px;font-weight:600;line-height:1.5;margin:0 0 28px;max-width:640px">{{ c.oneLiner }}</p>
+
+        <sc-if value="{{c.singleHub}}" hint-placeholder-val="{{false}}">
+          <div style="background:oklch(0.95 0.03 40);border:1px solid oklch(0.85 0.05 40);border-radius:12px;padding:16px 20px;font-size:13.5px;line-height:1.5;margin-bottom:28px;max-width:640px">{{ c.singleHubNote }}</div>
+        </sc-if>
+
+        <div style="display:grid;grid-template-columns:1.1fr 0.9fr;gap:28px;align-items:start">
+          <div>
+            <div style="font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:0.05em;color:oklch(0.48 0.01 95);margin-bottom:10px">Map — click a pin to add or inspect a hub</div>
+            <div style="width:100%;aspect-ratio:8/7;border:1px solid oklch(0.88 0.006 95);border-radius:14px;overflow:hidden">
+              <x-import component-from-global-scope="country-map" hubs="{{ c.hubsJson }}" selected="{{ c.selectedIdsJoined }}" preview-id="{{ c.previewIdOrEmpty }}" traveltimes="{{ c.travelTimesJson }}" hint-size="100%,100%" style="width:100%;height:100%;display:block"></x-import>
+            </div>
+            <p style="font-size:12px;color:oklch(0.55 0.01 95);margin:10px 0 0">{{ c.hubHint }}</p>
+          </div>
+
+          <div style="display:flex;flex-direction:column;gap:14px">
+            <div style="font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:0.05em;color:oklch(0.48 0.01 95)">Your hubs ({{ c.selectedCount }}/{{ c.maxHubs }})</div>
+
+            <sc-if value="{{!c.hasSelected}}" hint-placeholder-val="{{false}}">
+              <div style="border:1px dashed oklch(0.82 0.006 95);border-radius:12px;padding:20px;font-size:13.5px;color:oklch(0.5 0.01 95);text-align:center">Click a pin on the map to add a hub.</div>
+            </sc-if>
+
+            <sc-for list="{{c.selectedHubObjs}}" as="hub" hint-placeholder-count="0">
+              <div class="hub-card" draggable="true" onDragStart="{{hub.onDragStart}}" onDragOver="{{hub.onDragOver}}" onDrop="{{hub.onDrop}}" onClick="{{hub.preview}}" style="border:1px solid {{hub.cardBorder}};border-radius:12px;background:#fff;overflow:hidden;display:flex;align-items:center;gap:10px;padding:13px 16px;cursor:pointer">
+                <div style="cursor:grab;color:oklch(0.75 0.006 95);font-size:14px;line-height:1;letter-spacing:2px;flex-shrink:0" title="Drag to reorder">⋮⋮</div>
+                <div style="flex:1">
+                  <div style="font-weight:700;font-size:14.5px">{{ hub.name }}</div>
+                  <div style="font-size:12.5px;color:oklch(0.5 0.01 95);margin-top:2px">{{ hub.desc }}</div>
+                </div>
+                <button class="hub-remove" onClick="{{hub.remove}}" title="Remove hub" style="border:none;background:none;padding:6px;cursor:pointer;color:oklch(0.6 0.01 95);flex-shrink:0;transition:opacity .12s,color .12s;font-size:15px;line-height:1;font-weight:600">✕</button>
+              </div>
+            </sc-for>
+
+
+            <div style="margin-top:10px">
+              <div style="font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:0.05em;color:oklch(0.48 0.01 95);margin-bottom:8px">Hub details</div>
+              <sc-if value="{{!c.hasPreview}}" hint-placeholder-val="{{true}}">
+                <div style="border:1px dashed oklch(0.82 0.006 95);border-radius:12px;padding:20px;font-size:13.5px;color:oklch(0.5 0.01 95);text-align:center">Click a pin on the map to see what's there.</div>
+              </sc-if>
+              <sc-if value="{{c.hasPreview}}" hint-placeholder-val="{{false}}">
+                <div style="border:1px solid oklch(0.9 0.006 95);border-radius:12px;background:#fff;padding:16px 18px">
+                  <div style="display:flex;align-items:flex-start;gap:12px;margin-bottom:12px">
+                    <button onClick="{{c.previewHub.openPhotos}}" style="width:64px;height:64px;border-radius:50%;padding:0;cursor:pointer;flex-shrink:0;border:none;background:none" title="View photos">
+                      <image-slot data-avatar-thumb="true" id="thumb-{{ c.previewHub.id }}" shape="circle" style="width:100%;height:100%;pointer-events:none" placeholder=""></image-slot>
+                    </button>
+                    <div>
+                      <div style="font-weight:700;font-size:15px;margin-bottom:4px">{{ c.previewHub.name }}</div>
+                      <div style="font-size:13px;font-weight:600;color:oklch(0.4 0.01 95);line-height:1.4">{{ c.previewHub.oneLiner }}</div>
+                    </div>
+                  </div>
+                  <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px">
+                    <sc-for list="{{c.previewHub.tags}}" as="tag" hint-placeholder-count="3">
+                      <span style="font-size:11px;font-weight:600;background:oklch(0.94 0.03 165);color:oklch(0.4 0.09 165);padding:4px 9px;border-radius:100px">{{ tag.text }}</span>
+                    </sc-for>
+                  </div>
+                  <div style="font-size:11.5px;font-weight:700;text-transform:uppercase;letter-spacing:0.04em;color:oklch(0.48 0.01 95);margin-bottom:8px">Things to do here</div>
+                  <ul style="margin:0 0 12px;padding-left:18px;display:flex;flex-direction:column;gap:5px;font-size:13px;line-height:1.4">
+                    <sc-for list="{{c.previewHub.activities}}" as="act" hint-placeholder-count="5">
+                      <li>{{ act.text }}</li>
+                    </sc-for>
+                  </ul>
+                  <div style="display:flex;gap:10px">
+                    <button onClick="{{c.previewHub.openDetail}}" style="flex:1;border:1px solid oklch(0.85 0.006 95);background:#fff;font-family:inherit;font-weight:600;font-size:13px;padding:10px 14px;border-radius:9px;cursor:pointer">Details</button>
+                    <sc-if value="{{!c.previewHub.isSelected}}" hint-placeholder-val="{{true}}">
+                      <button onClick="{{c.previewHub.action}}" style="flex:1;border:none;border-radius:9px;padding:10px 14px;font-family:inherit;font-weight:700;font-size:13px;cursor:pointer;background:{{c.previewHub.actionBg}};color:{{c.previewHub.actionColor}}">{{ c.previewHub.actionLabel }}</button>
+                    </sc-if>
+                  </div>
+                </div>
+              </sc-if>
+            </div>
+          </div>
+        </div>
+      </div>
+    </sc-if>
+  </sc-for>
+  </sc-if>
+
+  <sc-if value="{{hubDetail}}" hint-placeholder-val="{{false}}">
+    <div style="position:fixed;inset:0;background:rgba(20,18,14,0.45);display:flex;align-items:center;justify-content:center;padding:24px;z-index:50" onClick="{{closeHubDetail}}">
+      <div style="background:#fff;border-radius:16px;max-width:560px;width:100%;max-height:86vh;overflow-y:auto;padding:32px" onClick="{{stop}}">
+        <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:16px;margin-bottom:10px">
+          <h2 style="font-size:22px;font-weight:800;letter-spacing:-0.01em;margin:0">{{ hubDetail.name }}</h2>
+          <button onClick="{{closeHubDetail}}" style="border:none;background:oklch(0.94 0.006 95);border-radius:8px;width:30px;height:30px;font-size:15px;cursor:pointer;flex-shrink:0">✕</button>
+        </div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px">
+          <sc-for list="{{hubDetail.tags}}" as="tag" hint-placeholder-count="3">
+            <span style="font-size:11px;font-weight:600;background:oklch(0.94 0.03 165);color:oklch(0.4 0.09 165);padding:4px 9px;border-radius:100px">{{ tag.text }}</span>
+          </sc-for>
+        </div>
+        <p style="font-size:14px;font-weight:600;line-height:1.5;margin:0 0 12px">{{ hubDetail.oneLiner }}</p>
+        <div style="display:flex;gap:14px;font-size:12.5px;color:oklch(0.5 0.01 95);margin-bottom:14px">
+          <div><span style="font-weight:600;color:oklch(0.35 0.01 95)">Suggested stay —</span> {{ hubDetail.lengthOfStay }}</div>
+          <div><span style="font-weight:600;color:oklch(0.35 0.01 95)">Pace —</span> {{ hubDetail.pace }}</div>
+        </div>
+        <p style="font-size:14px;color:oklch(0.45 0.01 95);line-height:1.55;margin:0 0 20px">{{ hubDetail.desc }}</p>
+        <div style="font-size:11.5px;font-weight:700;text-transform:uppercase;letter-spacing:0.04em;color:oklch(0.48 0.01 95);margin-bottom:10px">Things to do here</div>
+        <ul style="margin:0 0 20px;padding-left:18px;display:flex;flex-direction:column;gap:6px;font-size:13.5px;line-height:1.45">
+          <sc-for list="{{hubDetail.activities}}" as="act" hint-placeholder-count="5">
+            <li>{{ act.text }}</li>
+          </sc-for>
+        </ul>
+        <div style="border-top:1px solid oklch(0.93 0.006 95);padding-top:16px">
+          <div style="font-size:11.5px;font-weight:700;text-transform:uppercase;letter-spacing:0.04em;color:oklch(0.48 0.01 95);margin-bottom:8px">Getting around</div>
+          <p style="font-size:13.5px;color:oklch(0.45 0.01 95);line-height:1.5;margin:0">{{ hubDetail.gettingAround }}</p>
+        </div>
+      </div>
+    </div>
+  </sc-if>
+
+  <sc-if value="{{photoModal}}" hint-placeholder-val="{{false}}">
+    <div style="position:fixed;inset:0;background:rgba(20,18,14,0.6);display:flex;align-items:center;justify-content:center;padding:24px;z-index:60" onClick="{{closePhotos}}">
+      <div style="background:#fff;border-radius:16px;max-width:720px;width:100%;padding:24px" onClick="{{stop}}">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px">
+          <div style="font-size:17px;font-weight:700">{{ photoModal.name }}</div>
+          <button onClick="{{closePhotos}}" style="border:none;background:oklch(0.94 0.006 95);border-radius:8px;width:30px;height:30px;font-size:15px;cursor:pointer">✕</button>
+        </div>
+        <div style="position:relative">
+          <div style="display:flex;overflow-x:auto;scroll-snap-type:x mandatory;gap:0;border-radius:12px">
+            <sc-for list="{{photoModal.photos}}" as="photo" hint-placeholder-count="6">
+              <div style="flex:0 0 100%;scroll-snap-align:center;padding:0 2px">
+                <image-slot id="{{ photo.id }}" shape="rounded" radius="10" style="width:100%;aspect-ratio:4/3" placeholder="{{ photo.label }}"></image-slot>
+              </div>
+            </sc-for>
+          </div>
+        </div>
+        <div style="text-align:center;font-size:12px;color:oklch(0.55 0.01 95);margin-top:10px">Scroll to see more</div>
+      </div>
+    </div>
+  </sc-if>
+
+  <sc-if value="{{detail}}" hint-placeholder-val="{{false}}">
+    <div style="position:fixed;inset:0;background:rgba(20,18,14,0.45);display:flex;align-items:center;justify-content:center;padding:24px;z-index:50" onClick="{{closeDetail}}">
+      <div style="background:#fff;border-radius:16px;max-width:620px;width:100%;max-height:86vh;overflow-y:auto;padding:32px" onClick="{{stop}}">
+        <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:16px;margin-bottom:6px">
+          <h2 style="font-size:24px;font-weight:800;letter-spacing:-0.01em;margin:0">{{ detail.name }}</h2>
+          <button onClick="{{closeDetail}}" style="border:none;background:oklch(0.94 0.006 95);border-radius:8px;width:30px;height:30px;font-size:15px;cursor:pointer;flex-shrink:0">✕</button>
+        </div>
+        <p style="font-size:14px;color:oklch(0.48 0.01 95);line-height:1.5;margin:0 0 20px">{{ detail.vibe }}</p>
+        <div style="display:flex;flex-direction:column;gap:12px;margin-bottom:24px">
+          <sc-for list="{{detail.factorList}}" as="f" hint-placeholder-count="6">
+            <div style="border-bottom:1px solid oklch(0.93 0.006 95);padding-bottom:12px">
+              <div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.04em;color:oklch(0.5 0.09 165);margin-bottom:5px">{{ f.label }}</div>
+              <div style="font-size:13.5px;line-height:1.5">{{ f.text }}</div>
+            </div>
+          </sc-for>
+        </div>
+        <button onClick="{{detail.planHubs}}" style="border:none;background:oklch(0.55 0.09 165);color:#fff;font-family:inherit;font-weight:700;font-size:14px;padding:12px 20px;border-radius:10px;cursor:pointer;width:100%">Build a trip in {{ detail.name }} →</button>
+      </div>
+    </div>
+  </sc-if>
+
+</div>
+
+</x-dc>
+<script type="text/x-dc" data-dc-script>
+const ACCENT = 'oklch(0.55 0.09 165)';
+const ACCENT_LT = 'oklch(0.94 0.03 165)';
+const INK = 'oklch(0.22 0.01 95)';
+const NEUTRAL_LT = 'oklch(0.94 0.006 95)';
+
+const FACTORS = [
+  { key: 'flightTime', label: 'Flight time' },
+  { key: 'climate', label: 'April climate' },
+  { key: 'foodWater', label: 'Food & water' },
+  { key: 'healthcare', label: 'Healthcare access' },
+  { key: 'crowds', label: 'Crowds & season' },
+  { key: 'babyNotes', label: 'Baby-friendliness notes' },
+];
+
+const COUNTRIES = [
+  {
+    id: 'thailand', name: 'Thailand', maxHubs: 3,
+    photoLabel: 'photo: thailand',
+    tags: ['Beach & jungle', 'Well-worn tourist trail', 'Big cities to quiet islands', 'Motorbike traffic'],
+    oneLiner: 'The default entry point to Southeast Asia — a mix of temples, beaches, and northern mountains connected by cheap, frequent flights.',
+    vibe: "Thailand is shaped like a long trunk with a peninsula tail: Bangkok sits in the flat center, the hill country is north, and the beach coasts fan out south on both the Gulf and Andaman sides. Decades of tourism mean English is widely spoken in traveler areas, ATMs and pharmacies are everywhere, and infrastructure for families (malls, hospitals, domestic flights) is well developed. It's often the easiest first stop in the region.",
+    blurb: "Extensive tourist infrastructure and a dense domestic flight network connect beach, city, and mountain regions.",
+    shortFlight: '19–23 hrs, 1 stop', shortClimate: 'Hot season, 26–37°C, Songkran Apr 13–15',
+    costEstimate: '~$2,600–3,400 per person (flights + 3 weeks lodging)',
+    shortFood: 'Bottled water; street food is normal.', shortHealthcare: 'Excellent in Bangkok & Chiang Mai.',
+    shortCrowds: 'Quiet except Songkran (Apr 13–15).', shortBaby: 'Good facilities; plan around midday heat.',
+    flightTime: '19–23 hrs from the US West Coast, typically 1 stop.',
+    climate: 'Hot season nationwide; Bangkok highs of 34–37°C. Songkran water festival runs April 13–15.',
+    foodWater: 'Tap water is not potable; bottled water is widely available. Street food is a normal part of daily eating for locals and tourists.',
+    healthcare: 'Bangkok and Chiang Mai have JCI-accredited private hospitals. Rural clinics are more basic.',
+    crowds: 'Shoulder season overall (the heat deters many travelers), except around Songkran, which draws large domestic and international crowds nationwide.',
+    babyNotes: 'Malls, hotels, and airports commonly have nursing rooms and changing tables. Midday heat (roughly 11am–3pm) is the main scheduling constraint.',
+    hubHint: 'Click a pin to see details, then add it as a hub (up to 3).',
+    hubs: [
+      { id: 'bangkok', name: 'Bangkok', lon: 100.5018, lat: 13.7563, desc: 'Capital and main international gateway; river, palaces, and the widest range of hotels and hospitals.',
+        oneLiner: "Thailand's sprawling capital — the reason most trips start or end here, not necessarily the highlight.",
+        tags: ['Big city', 'Temples & river', 'Best hospitals'], lengthOfStay: '3–4 nights', pace: 'Busy / fast',
+        gettingAround: "Skytrain (BTS) and metro cover the main tourist areas; taxis and ride-hailing apps are cheap and common for everything else.",
+        activities: ['Grand Palace and Wat Pho', 'Chao Phraya river boat rides', 'Chatuchak Weekend Market', 'Lumpini Park', 'Jim Thompson House'] },
+      { id: 'chiangmai', name: 'Chiang Mai', lon: 98.9853, lat: 18.7883, desc: 'Northern hill city with temples, cooler evenings, and nearby mountain villages.',
+        oneLiner: 'A slower, cooler mountain city known for temples, food, and ethical elephant sanctuaries nearby.',
+        tags: ['Mountains', 'Temples', 'Cooler climate'], lengthOfStay: '3–4 nights', pace: 'Relaxed',
+        gettingAround: "Compact Old City is walkable; songthaews (shared red trucks) and ride-hailing apps cover the rest.",
+        activities: ['Old City temples (Wat Phra Singh, Wat Chedi Luang)', 'Elephant sanctuaries (ethical, no-riding)', 'Sunday Walking Street market', 'Doi Suthep viewpoint', 'Mae Sa waterfall area'] },
+      { id: 'krabi', name: 'Krabi / Ao Nang', lon: 98.8226, lat: 8.0333, desc: 'Limestone karst coastline with island-hopping boat trips.',
+        oneLiner: 'Dramatic limestone cliffs and boat-accessible beaches — Thailand\'s Andaman coast at its most scenic.',
+        tags: ['Beach', 'Boat trips', 'Dramatic scenery'], lengthOfStay: '4–5 nights', pace: 'Relaxed',
+        gettingAround: "Longtail boats for beaches and islands; scooters or hired drivers for anything inland.",
+        activities: ['Railay Beach by longtail boat', 'Four Islands boat tour', 'Emerald Pool and hot springs', 'Tiger Cave Temple viewpoint', 'Ao Nang beachfront'] },
+      { id: 'samui', name: 'Koh Samui', lon: 100.0136, lat: 9.5120, desc: 'Gulf-side island reachable by direct flight, calmer surf than the Andaman coast.',
+        oneLiner: 'An easy-access island with calmer water than the Andaman side — good for a lower-key beach stretch.',
+        tags: ['Island', 'Calm water', 'Direct flights'], lengthOfStay: '4–5 nights', pace: 'Relaxed',
+        gettingAround: "Rental scooters or cars are the norm; the island is too spread out to walk between areas.",
+        activities: ['Chaweng and Lamai beaches', 'Big Buddha Temple', 'Ang Thong Marine Park boat trip', "Fisherman's Village, Bophut", 'Na Muang waterfalls'] },
+    ],
+    travelTimes: { 'bangkok-chiangmai': { mode: 'flight', short: '1h20' }, 'bangkok-krabi': { mode: 'flight', short: '1h20' }, 'bangkok-samui': { mode: 'flight', short: '1h15' },
+      'chiangmai-krabi': { mode: 'flight', short: '~4h' }, 'chiangmai-samui': { mode: 'flight', short: '~4h' },
+      'krabi-samui': { mode: 'ferry', short: '4-5h' } },
+  },
+  {
+    id: 'vietnam', name: 'Vietnam', maxHubs: 3,
+    photoLabel: 'photo: vietnam',
+    tags: ['Long & narrow', 'Motorbikes everywhere', 'Street food culture', 'North/south feel very different'],
+    oneLiner: 'A 1,000-mile-long coastline country where the north, center, and south each feel like a different place.',
+    vibe: "Vietnam stretches like a long S-curve along the coast, so a trip usually means picking a region rather than covering the whole country. Hanoi in the north is older and cooler with lakes and a dense old quarter; the center has beaches and historic towns; Ho Chi Minh City in the south is the country's biggest, busiest metro. Motorbikes dominate street life everywhere, which shapes how walkable cities feel day to day.",
+    blurb: 'A long, narrow country; domestic flights connect the north, center, and south rather than road trips.',
+    shortFlight: '19–22 hrs, 1 stop', shortClimate: 'North 20–28°C, south 25–35°C',
+    costEstimate: '~$2,500–3,200 per person (flights + 3 weeks lodging)',
+    shortFood: 'Bottled water; street food varies by stall.', shortHealthcare: 'Good in Hanoi & HCMC; thinner elsewhere.',
+    shortCrowds: 'Shoulder season, moderate.', shortBaby: 'Sidewalks stroller-unfriendly; carrier helps.',
+    flightTime: '19–22 hrs from the US West Coast, typically 1 stop.',
+    climate: 'The north (Hanoi) is mild and can be drizzly in April; the central coast and south are hot, humid, and dry-season.',
+    foodWater: 'Tap water is not potable; bottled water is standard. Street food is widely eaten but quality varies by stall.',
+    healthcare: 'Good private clinics and hospitals in Hanoi and Ho Chi Minh City; facilities are thinner elsewhere.',
+    crowds: 'Moderate; April is shoulder season, ahead of the hotter, more humid summer months.',
+    babyNotes: 'Sidewalks are often used for parking or vending, which can make strollers hard to use; a baby carrier is commonly used instead. Motorbike traffic is dense in cities.',
+    hubHint: 'Click a pin to see details, then add it as a hub (up to 3).',
+    hubs: [
+      { id: 'hanoi', name: 'Hanoi', lon: 105.8542, lat: 21.0285, desc: 'Northern capital with an old quarter and lakes; a base for Ha Long Bay and Ninh Binh day/overnight trips.',
+        oneLiner: 'An old, dense northern capital, and the jumping-off point for Ha Long Bay boat trips.',
+        tags: ['Old quarter', 'Lakes', 'Boat-trip base'], lengthOfStay: '3–4 nights', pace: 'Busy / fast',
+        gettingAround: "Old Quarter is walkable but chaotic; ride-hailing apps (Grab) are the easiest way to cover longer distances.",
+        activities: ['Old Quarter walking streets', 'Hoan Kiem Lake', 'Train Street', 'Ha Long Bay day or overnight boat trip', 'Ninh Binh boat ride (Tam Coc / Trang An)'] },
+      { id: 'hoian', name: 'Hoi An / Da Nang', lon: 108.3380, lat: 15.8801, desc: 'Central coast pairing: a preserved riverside old town next to a modern beach city.',
+        oneLiner: 'A preserved lantern-lit old town next to a modern beach city — the two paired make a natural base.',
+        tags: ['Old town', 'Beach', 'Lanterns'], lengthOfStay: '4–5 nights', pace: 'Relaxed',
+        gettingAround: "Ancient Town is pedestrian and bicycle-friendly; Grab or a hired driver connects to An Bang Beach and Da Nang.",
+        activities: ['Hoi An Ancient Town and lanterns', 'An Bang Beach', 'Marble Mountains', 'Ba Na Hills / Golden Bridge', 'My Son ruins day trip'] },
+      { id: 'hcmc', name: 'Ho Chi Minh City', lon: 106.6297, lat: 10.8231, desc: 'Largest city in the country; a base for Mekong Delta day trips.',
+        oneLiner: "Vietnam's largest, most modern city — a base for Mekong Delta trips, with a different energy than the north.",
+        tags: ['Big city', 'Mekong Delta base', 'Modern'], lengthOfStay: '3–4 nights', pace: 'Busy / fast',
+        gettingAround: "Grab is the standard way to get around; crossing streets on foot takes some getting used to given motorbike traffic.",
+        activities: ['War Remnants Museum', 'Ben Thanh Market', 'Mekong Delta boat day trip', 'Notre-Dame Cathedral & Central Post Office', 'Cu Chi Tunnels (further out)'] },
+    ],
+    travelTimes: { 'hanoi-hoian': { mode: 'flight', short: '1h20' }, 'hanoi-hcmc': { mode: 'flight', short: '2h' }, 'hcmc-hoian': { mode: 'flight', short: '1h20' } },
+  },
+  {
+    id: 'malaysia', name: 'Malaysia', maxHubs: 3,
+    photoLabel: 'photo: malaysia',
+    tags: ['Multicultural cities', 'Modern & easy', 'Islands nearby', 'Air-conditioned malls'],
+    oneLiner: 'A compact, modern peninsula blending Malay, Chinese, and Indian cultures, with beach islands a short flight away.',
+    vibe: "Malaysia occupies the southern end of the same peninsula as Thailand, with Kuala Lumpur roughly in the middle. The country is notably multicultural — cuisine, festivals, and neighborhoods reflect Malay, Chinese, and Indian communities side by side. Cities are modern and comfortable, with reliable infrastructure and heavy air conditioning, while the northwest coast and islands offer a slower beach pace.",
+    blurb: 'A compact peninsula: a modern capital, a colonial-era island town, and beach islands, all short flights apart.',
+    shortFlight: '22–26 hrs, 1-2 stops', shortClimate: '25–34°C, humid, occasional storms',
+    costEstimate: '~$3,000–3,800 per person (flights + 3 weeks lodging)',
+    shortFood: 'Bottled water common; hawker food well-regarded.', shortHealthcare: 'Well-regarded hospitals in KL & Penang.',
+    shortCrowds: 'Moderate; busy with domestic tourism.', shortBaby: 'AC malls are easy; Penang has uneven sidewalks.',
+    flightTime: '22–26 hrs from the US West Coast, typically 1–2 stops.',
+    climate: 'Hot and humid year-round; April brings occasional afternoon thunderstorms, generally between monsoon seasons.',
+    foodWater: 'Tap water is treated but bottled water is still commonly used by travelers. Hawker centers are a major, generally well-regarded food source.',
+    healthcare: 'Kuala Lumpur and Penang have well-regarded private hospitals, some serving medical tourists.',
+    crowds: 'Moderate; not a peak international season, though KL and Penang stay busy year-round with domestic tourism.',
+    babyNotes: 'Malls are very common, air-conditioned, and have baby facilities. Penang\'s old town has narrow, uneven sidewalks.',
+    hubHint: 'Click a pin to see details, then add it as a hub (up to 3).',
+    hubs: [
+      { id: 'kl', name: 'Kuala Lumpur', lon: 101.6869, lat: 3.1390, desc: 'Capital city with the main international airport, malls, and a central base for the peninsula.',
+        oneLiner: 'The modern, multicultural capital — most trips land here, with easy malls and city sights.',
+        tags: ['Big city', 'Multicultural', 'Modern malls'], lengthOfStay: '3–4 nights', pace: 'Busy / fast',
+        gettingAround: "A modern metro/monorail network covers most tourist areas; Grab fills in the rest.",
+        activities: ['Petronas Towers & KLCC Park', 'Batu Caves', 'Central Market & Chinatown', 'Bukit Bintang food streets', 'Islamic Arts Museum'] },
+      { id: 'penang', name: 'Penang / George Town', lon: 100.3298, lat: 5.4141, desc: 'UNESCO-listed colonial old town known for street art and hawker food.',
+        oneLiner: 'A UNESCO-listed old port town, known for street art and some of the best hawker food in the country.',
+        tags: ['Old town', 'Street art', 'Hawker food'], lengthOfStay: '3–4 nights', pace: 'Relaxed',
+        gettingAround: "George Town's core is walkable; Grab or rental scooters cover Penang Hill and the wider island.",
+        activities: ['George Town street art trail', 'Peranakan Mansion', 'Penang Hill funicular', 'Hawker food at Gurney Drive / Chulia Street', 'Kek Lok Si Temple'] },
+      { id: 'langkawi', name: 'Langkawi', lon: 99.7913, lat: 6.3500, desc: 'Duty-free island archipelago with beaches and a cable car.',
+        oneLiner: 'A duty-free beach island archipelago — the straightforward beach-relaxation stop on this trip.',
+        tags: ['Island', 'Beach', 'Duty-free'], lengthOfStay: '4–5 nights', pace: 'Relaxed',
+        gettingAround: "Rental car or scooter is close to essential — sights are spread across the island with limited public transit.",
+        activities: ['Langkawi Sky Bridge & cable car', 'Pantai Cenang beach', 'Mangrove / island-hopping boat tour', 'Underwater World aquarium', 'Eagle Square'] },
+    ],
+    travelTimes: { 'kl-penang': { mode: 'flight', short: '1h' }, 'kl-langkawi': { mode: 'flight', short: '1h10' }, 'langkawi-penang': { mode: 'flight', short: '40min' } },
+  },
+  {
+    id: 'bali', name: 'Bali, Indonesia', maxHubs: 3,
+    photoLabel: 'photo: bali',
+    tags: ['Small island', 'Rice terraces & beaches', 'Villa culture', 'Popular with families'],
+    oneLiner: 'One island, not a whole country trip — rice terraces inland, beaches on the coast, all within an hour or two of each other.',
+    vibe: "Bali is a single, fairly small island (about 90 miles across), so unlike the mainland countries here, hub-and-spoke is more about traffic than distance. Ubud sits inland among rice terraces, while Canggu, Seminyak, and Sanur are coastal, each with a different beach personality. It's one of the most family-oriented destinations in the region, with private-pool villas being a standard style of accommodation rather than a luxury exception.",
+    blurb: 'Small enough that hubs sit close together by car — here, hub-and-spoke is mostly about traffic, not distance.',
+    shortFlight: '24–28 hrs, 2 stops', shortClimate: '24–31°C, end of dry season',
+    costEstimate: '~$3,200–4,200 per person (flights + 3 weeks villa lodging)',
+    shortFood: 'Bottled water; warungs & restaurants widely available.', shortHealthcare: 'Best near Denpasar/Kuta; consider evac insurance.',
+    shortCrowds: 'Popular month; Ubud/Canggu can feel busy.', shortBaby: 'Pool villas common; check car-seat availability.',
+    flightTime: '24–28 hrs from the US West Coast, typically 2 stops via a Southeast Asian or Australian hub.',
+    climate: 'End of dry season; April is generally sunny with lower humidity than the wet season — one of the more popular months to visit.',
+    foodWater: 'Tap water is not potable; bottled water is standard. Warungs (local eateries) and international restaurants are both widely available.',
+    healthcare: 'The Denpasar/Kuta area has the most capable hospitals; a medical evacuation insurance rider is commonly recommended for more remote areas.',
+    crowds: 'One of the more popular months; Ubud and Canggu can feel busy, especially around cafes and rice-terrace viewpoints.',
+    babyNotes: 'Villas with private pools are common and popular with families; pool fencing varies by property. Traffic and narrow roads make car-seat availability worth checking in advance.',
+    hubHint: 'Click a pin to see details, then add it as a hub (up to 3). Distances are short here — travel time is mostly about traffic.',
+    hubs: [
+      { id: 'ubud', name: 'Ubud', lon: 115.2625, lat: -8.5069, desc: 'Inland cultural hub surrounded by rice terraces, away from the beach.',
+        oneLiner: "Bali's inland cultural heart — rice terraces, temples, and art, away from the beach scene.",
+        tags: ['Inland', 'Rice terraces', 'Cultural'], lengthOfStay: '3–4 nights', pace: 'Relaxed',
+        gettingAround: "Central Ubud is walkable; a hired driver or scooter is typical for rice terraces and temples further out.",
+        activities: ['Tegallalang Rice Terraces', 'Sacred Monkey Forest', 'Ubud Palace & Art Market', 'Campuhan Ridge Walk', 'Tegenungan Waterfall'] },
+      { id: 'canggu', name: 'Canggu / Seminyak', lon: 115.1372, lat: -8.6478, desc: 'Coastal area with beach clubs, surf breaks, and the most cafe/restaurant density.',
+        oneLiner: "Bali's trendiest coastal strip — beach clubs, surf, and the highest density of cafes and restaurants.",
+        tags: ['Beach clubs', 'Surf', 'Cafe culture'], lengthOfStay: '4–5 nights', pace: 'Busy / fast',
+        gettingAround: "Traffic and narrow roads make scooters the local norm; a hired driver is more practical for families.",
+        activities: ['Echo Beach / Batu Bolong Beach', 'Tanah Lot Temple (sunset)', "Beach clubs with kids' pools", 'Canggu rice-paddy walks', 'Seminyak shopping strip'] },
+      { id: 'sanur', name: 'Sanur', lon: 115.2624, lat: -8.6892, desc: 'Calmer east-coast beach town with a flat, walkable waterfront path.',
+        oneLiner: 'A quieter, flat-walkable beach town — often the calmer alternative to the west-coast scene.',
+        tags: ['Beach', 'Calm & walkable', 'Family-oriented'], lengthOfStay: '3–4 nights', pace: 'Relaxed',
+        gettingAround: "The flat beachfront path is walkable and stroller-friendly; a hired driver covers trips elsewhere on the island.",
+        activities: ['Sanur beachfront promenade (flat, stroller-friendly)', 'Sanur Night Market', 'Snorkeling/boat trips to Nusa Lembongan', 'Bali Bird Park (nearby)', 'Local morning market'] },
+    ],
+    travelTimes: { 'sanur-ubud': { mode: 'drive', short: '40-50min' }, 'canggu-ubud': { mode: 'drive', short: '45-60min' }, 'canggu-sanur': { mode: 'drive', short: '50-70min' } },
+  },
+  {
+    id: 'singapore', name: 'Singapore', maxHubs: 1, singleHub: true,
+    photoLabel: 'photo: singapore',
+    tags: ['City-state', 'Ultra clean & organized', 'Very easy logistically', 'Not much "abroad" feel'],
+    oneLiner: 'A small, ultra-organized city-state — the easiest, most predictable stop in the region, with less of a foreign-travel feel.',
+    vibe: "Singapore is a city and a country at once, smaller than most metro areas, so there's no real inter-city travel to plan for. It's known for being exceptionally clean, safe, and easy to navigate, with excellent public transit and English as a working language everywhere. Many families use it as a soft-landing stop — either to ease into the region or to decompress before flying home.",
+    blurb: 'A city-state compact enough to use as a single base; most sights are within 30–45 minutes of each other.',
+    shortFlight: '17–19 hrs, often nonstop', shortClimate: '25–32°C, humid, storms possible',
+    costEstimate: '~$2,800–3,600 per person (flights + 3 weeks lodging — a pricier city to base in)',
+    shortFood: 'Tap water potable; hawker centers regulated.', shortHealthcare: 'Extensive, high-standard system.',
+    shortCrowds: 'Busy year-round.', shortBaby: 'Very stroller-friendly, clean & walkable.',
+    flightTime: '17–19 hrs from the US West Coast, sometimes nonstop on select routes.',
+    climate: 'Hot and humid year-round; April has frequent short afternoon thunderstorms.',
+    foodWater: 'Tap water is potable. Hawker centers are a major, well-regulated food source.',
+    healthcare: 'Extensive, high-standard hospital system; often used as a regional medical hub.',
+    crowds: 'Busy year-round; no strong seasonal swing.',
+    babyNotes: 'Widely regarded as one of the easier cities in the region for stroller access, baby facilities, and clean, walkable areas.',
+    singleHubNote: "Singapore is compact enough that hub-and-spoke isn't really necessary — most families use it as a single base for the whole stay.",
+    hubHint: '',
+    hubs: [
+      { id: 'singapore', name: 'Singapore', lon: 103.8198, lat: 1.3521, desc: 'The whole city-state, used as a single base for the stay.',
+        oneLiner: 'The whole city-state — gardens, a zoo, and hawker food, all within a short ride of each other.',
+        tags: ['City-state', 'Very easy', 'Green spaces'], lengthOfStay: '4–6 nights', pace: 'Easy / flexible',
+        gettingAround: "An extensive, easy-to-use MRT (metro) network reaches nearly everywhere; taxis and ride-hailing fill the gaps.",
+        activities: ['Gardens by the Bay', 'Singapore Zoo / River Wonders', 'Sentosa Island beaches & cable car', 'Hawker centers (Maxwell, Newton)', 'Singapore Botanic Gardens'] },
+    ],
+    travelTimes: {},
+  },
+
+  {
+    id: 'srilanka', name: 'Sri Lanka', maxHubs: 3,
+    tags: ['Beaches & tea hills', 'Ancient sites', 'Small & varied', 'Less touristed'],
+    oneLiner: "A compact island packing beaches, tea-country hills, and ancient ruins within a few hours' drive of each other.",
+    vibe: "Sri Lanka is small enough that the coast, hill country, and cultural triangle are all reachable on the same trip, usually by car. Colombo is the flat, humid capital and main gateway; Kandy sits up in cooler tea-growing hills; the south coast has beach towns and colonial-era Galle Fort. It sees far fewer international tourists than Thailand or Bali, so infrastructure is a bit more basic outside the main towns.",
+    shortFlight: '24–28 hrs, 2 stops', shortClimate: '27–33°C, hot & humid, pre-monsoon',
+    costEstimate: '~$2,400–3,100 per person (flights + 3 weeks lodging)',
+    shortFood: 'Bottled water; rice & curry is the daily staple.', shortHealthcare: 'Good in Colombo; more basic elsewhere.',
+    shortCrowds: 'Low international crowds; local New Year mid-April.', shortBaby: 'Uneven pavements; a hired driver is the norm.',
+    flightTime: '24–28 hrs from the US West Coast, typically 2 stops.',
+    climate: 'Hot and humid nationwide in April, just ahead of the southwest monsoon; hill country (Kandy) is noticeably cooler.',
+    foodWater: 'Tap water is not potable; bottled water is standard. Rice and curry, often with fresh seafood, is the everyday meal.',
+    healthcare: 'Colombo has capable private hospitals; facilities thin out considerably outside the capital and Kandy.',
+    crowds: 'Low international tourist season overall; mid-April brings the Sinhalese and Tamil New Year, a major local holiday with its own travel patterns.',
+    babyNotes: 'Sidewalks and roads are uneven in many places; families typically hire a driver for the day rather than self-drive or rely on transit.',
+    hubHint: 'Click a pin to see details, then add it as a hub (up to 3).',
+    hubs: [
+      { id: 'colombo', name: 'Colombo', lon: 79.8612, lat: 6.9271, desc: 'The flat, humid capital and main international gateway.',
+        oneLiner: "Sri Lanka's commercial capital — most trips land here, though it's not usually the highlight.",
+        tags: ['Capital', 'Gateway', 'Coastal city'], lengthOfStay: '2–3 nights', pace: 'Busy / fast',
+        gettingAround: 'Tuk-tuks and hired cars/drivers are the norm; traffic can be heavy.',
+        activities: ['Galle Face Green promenade', 'Gangaramaya Temple', 'National Museum', 'Pettah Market', 'Independence Square'] },
+      { id: 'kandy', name: 'Kandy', lon: 80.6337, lat: 7.2906, desc: 'A cooler hill-country city surrounded by tea plantations and known for the Temple of the Tooth.',
+        oneLiner: 'A cooler hill-country base for tea plantations, temples, and scenic train rides.',
+        tags: ['Hill country', 'Tea plantations', 'Cultural'], lengthOfStay: '3–4 nights', pace: 'Relaxed',
+        gettingAround: 'Compact center is walkable; a hired driver covers tea estates and surrounding sights.',
+        activities: ['Temple of the Sacred Tooth Relic', 'Royal Botanical Gardens, Peradeniya', 'Tea plantation visits', 'Kandy Lake walk', 'Scenic train ride toward Ella'] },
+      { id: 'galle', name: 'Galle', lon: 80.2170, lat: 6.0535, desc: 'A south-coast beach town built around a preserved Dutch colonial fort.',
+        oneLiner: 'A walkable colonial fort town on the south coast, with beaches close by.',
+        tags: ['Beach', 'Colonial fort', 'Walkable'], lengthOfStay: '3–4 nights', pace: 'Relaxed',
+        gettingAround: 'Galle Fort itself is walkable; a hired driver or tuk-tuk covers nearby beaches.',
+        activities: ['Galle Fort ramparts walk', 'Galle Lighthouse', 'Unawatuna Beach', 'Turtle hatchery nearby', 'Dutch colonial architecture'] },
+    ],
+    travelTimes: { 'colombo-kandy': { mode: 'drive', short: '3h' }, 'colombo-galle': { mode: 'drive', short: '1h30-2h' }, 'kandy-galle': { mode: 'drive', short: '4-5h' } },
+  },
+  {
+    id: 'brunei', name: 'Brunei', maxHubs: 1, singleHub: true,
+    tags: ['Tiny & wealthy', 'Rainforest edge', 'Very quiet', 'Alcohol-free'],
+    oneLiner: 'A small, oil-wealthy sultanate on Borneo — quiet, orderly, and rarely on the typical Southeast Asia itinerary.',
+    vibe: "Brunei is a small, wealthy sultanate on the island of Borneo, wedged between two parts of Malaysia. It sees very little international tourism, so it feels distinctly quieter and more orderly than its neighbors — grand mosques and palaces sit next to mangrove forest and a water village. Alcohol isn't sold, and the pace everywhere is unhurried.",
+    shortFlight: '26–30 hrs, 2+ stops', shortClimate: '24–32°C, hot & humid, showers likely',
+    costEstimate: '~$2,800–3,600 per person (flights + 3 weeks lodging)',
+    shortFood: 'Bottled water; halal food is standard, no alcohol sold.', shortHealthcare: 'Decent in the capital; evacuation insurance advisable.',
+    shortCrowds: 'Very low tourist crowds year-round.', shortBaby: 'Quiet and orderly, but family tourist infrastructure is thin.',
+    flightTime: '26–30 hrs from the US West Coast, typically 2 or more stops — limited direct routes.',
+    climate: 'Hot and humid year-round; April brings a mix of sun and short, heavy showers.',
+    foodWater: 'Tap water is not potable; bottled water is standard. Halal food is the default everywhere; alcohol is not sold publicly.',
+    healthcare: 'The capital has decent hospital facilities; options are far more limited than in Singapore or Malaysia, so evacuation insurance is worth considering.',
+    crowds: 'One of the least-visited countries in the region — crowds are essentially a non-issue.',
+    babyNotes: "Very safe and orderly, but there is much less family-tourism infrastructure (kids' menus, stroller-friendly attractions) than neighboring countries.",
+    hubHint: '',
+    singleHubNote: "Brunei is small enough that hub-and-spoke isn't really necessary — most visitors base themselves in the capital for the whole stay.",
+    hubs: [
+      { id: 'bsb', name: 'Bandar Seri Begawan', lon: 114.9481, lat: 4.9403, desc: 'The small, quiet capital, built around a water village and grand mosques.',
+        oneLiner: 'The capital and only real base — mosques, a water village, and rainforest close by.',
+        tags: ['Capital', 'Water village', 'Rainforest edge'], lengthOfStay: '3–4 nights', pace: 'Easy / flexible',
+        gettingAround: 'Compact center is walkable; taxis and hired drivers cover the rest — public transit is limited.',
+        activities: ['Sultan Omar Ali Saifuddien Mosque', 'Kampong Ayer water village', 'Ulu Temburong National Park day trip', 'Royal Regalia Museum', 'Jame\'Asr Hassanil Bolkiah Mosque'] },
+    ],
+    travelTimes: {},
+  },
+  {
+    id: 'philippines', name: 'Philippines', maxHubs: 3,
+    tags: ['7,000+ islands', 'Beach diving', 'Inter-island flights', 'Warm hospitality'],
+    oneLiner: 'An archipelago nation where getting between hubs usually means a short flight, not a drive.',
+    vibe: "The Philippines is spread across more than 7,000 islands, so unlike the mainland countries here, hubs are connected by air rather than road. Manila is the dense, traffic-heavy capital and main gateway; Cebu is a more manageable central hub near several island-hopping options; Palawan (around El Nido) has the country's most striking limestone-and-lagoon scenery. English is widely spoken, a legacy of US colonial history.",
+    shortFlight: '18–22 hrs, 1 stop', shortClimate: '26–34°C, hot & humid, dry season',
+    costEstimate: '~$2,700–3,500 per person (flights + 3 weeks lodging)',
+    shortFood: 'Bottled water; adobo & street food are staples.', shortHealthcare: 'Good in Manila & Cebu; islands more limited.',
+    shortCrowds: 'Dry season — moderate, busier with domestic travel.', shortBaby: 'Resorts are family-friendly; inter-island flights take planning.',
+    flightTime: '18–22 hrs from the US West Coast, typically 1 stop.',
+    climate: 'Dry season nationwide in April, and one of the hottest months before the rains return; humidity is high throughout.',
+    foodWater: 'Tap water is not potable; bottled water is standard. Rice, adobo, and grilled street food are everyday staples.',
+    healthcare: 'Manila and Cebu have well-regarded private hospitals; smaller islands have much more limited facilities.',
+    crowds: 'Dry season draws more domestic travelers; popular beach spots like El Nido can feel busy, though it is not peak international season.',
+    babyNotes: 'Many beach resorts are set up for families. Moving between islands usually means a short flight, which takes more logistics with a toddler than a road trip would.',
+    hubHint: 'Click a pin to see details, then add it as a hub (up to 3).',
+    hubs: [
+      { id: 'manila', name: 'Manila', lon: 120.9842, lat: 14.5995, desc: 'The dense, traffic-heavy capital and the main international gateway.',
+        oneLiner: 'The crowded capital and usual entry point — most trips pass through rather than linger.',
+        tags: ['Capital', 'Gateway', 'Big city'], lengthOfStay: '2–3 nights', pace: 'Busy / fast',
+        gettingAround: 'Ride-hailing apps (Grab) are the standard way to get around given heavy traffic.',
+        activities: ['Intramuros walled city', 'Rizal Park', 'National Museum complex', 'Binondo (Chinatown) food tour', 'San Agustin Church'] },
+      { id: 'cebu', name: 'Cebu', lon: 123.8854, lat: 10.3157, desc: 'A more manageable central hub, close to island-hopping and whale shark tours.',
+        oneLiner: 'A calmer central-Philippines base, close to island-hopping and whale shark tours.',
+        tags: ['Central hub', 'Island-hopping', 'Diving'], lengthOfStay: '4–5 nights', pace: 'Relaxed',
+        gettingAround: 'Grab and taxis in the city; boat tours are arranged for island trips.',
+        activities: ['Whale shark watching in Oslob', 'Kawasan Falls canyoneering', 'Moalboal sardine run snorkeling', 'Cebu Taoist Temple', 'Basilica del Santo Niño'] },
+      { id: 'elnido', name: 'El Nido, Palawan', lon: 119.3903, lat: 11.1949, desc: "Limestone cliffs, hidden lagoons, and island-hopping boat tours in the country's most scenic province.",
+        oneLiner: "The country's most photogenic province — limestone cliffs, lagoons, and boat-based island-hopping.",
+        tags: ['Lagoons', 'Island-hopping', 'Scenic'], lengthOfStay: '4–5 nights', pace: 'Relaxed',
+        gettingAround: 'Boats are essential for island-hopping tours; the town itself is walkable.',
+        activities: ['Big Lagoon and Small Lagoon boat tour', 'Nacpan Beach', 'Island-hopping Tour A/C', 'Snorkeling at Secret Beach', 'Taraw Cliff viewpoint'] },
+    ],
+    travelTimes: { 'manila-cebu': { mode: 'flight', short: '1h30' }, 'manila-elnido': { mode: 'flight', short: '1h20' }, 'cebu-elnido': { mode: 'flight', short: '~3h via Manila' } },
+  },
+  {
+    id: 'taiwan', name: 'Taiwan', maxHubs: 3,
+    tags: ['Night markets', 'Mountains & coast', 'Excellent trains', 'Very safe'],
+    oneLiner: 'A compact, high-speed-rail-connected island of night markets, mountains, and an unusually easy travel experience.',
+    vibe: "Taiwan is small and well-connected enough that high-speed rail links its main cities in under two hours. Taipei in the north is dense, modern, and full of night markets; the center around Taichung is the gateway to mountains and Sun Moon Lake; Kaohsiung in the south has a more laid-back harbor-city feel. It's consistently ranked among the easiest, safest places in Asia to travel with children.",
+    shortFlight: '13–15 hrs, often 1 stop', shortClimate: '20–27°C, mild, occasional rain',
+    costEstimate: '~$2,600–3,400 per person (flights + 3 weeks lodging)',
+    shortFood: 'Tap water generally boiled by locals; night markets are a highlight.', shortHealthcare: 'Excellent, modern system nationwide.',
+    shortCrowds: 'Moderate; not a peak season.', shortBaby: 'Extremely stroller-friendly; high-speed rail eases hub-hopping.',
+    flightTime: '13–15 hrs from the US West Coast, often with one stop.',
+    climate: 'Mild spring weather nationwide; occasional rain showers, warmer and more humid in the south.',
+    foodWater: 'Tap water is technically drinkable after boiling, and most locals do so; bottled and filtered water are widely available. Night market food is a major part of the culture.',
+    healthcare: 'A modern, well-regarded national healthcare system with good hospitals in every major city.',
+    crowds: 'Moderate tourist season; not as crowded as cherry blossom season in Japan.',
+    babyNotes: 'Frequently cited as one of the easiest places in Asia to travel with young children — high-speed rail, clean facilities, and stroller-friendly infrastructure throughout.',
+    hubHint: 'Click a pin to see details, then add it as a hub (up to 3).',
+    hubs: [
+      { id: 'taipei', name: 'Taipei', lon: 121.5654, lat: 25.0330, desc: 'The dense, modern capital, known for night markets and Taipei 101.',
+        oneLiner: 'The capital — night markets, Taipei 101, and the main international gateway.',
+        tags: ['Capital', 'Night markets', 'Modern'], lengthOfStay: '3–4 nights', pace: 'Busy / fast',
+        gettingAround: 'An extensive, easy-to-use metro (MRT) covers nearly everywhere.',
+        activities: ['Taipei 101 observatory', 'Shilin Night Market', 'National Palace Museum', 'Elephant Mountain hike', 'Beitou hot springs'] },
+      { id: 'taichung', name: 'Taichung / Sun Moon Lake', lon: 120.6736, lat: 24.1477, desc: 'A central gateway city, close to Sun Moon Lake and mountain scenery.',
+        oneLiner: 'A central base for Sun Moon Lake and the island\'s mountain scenery.',
+        tags: ['Mountains', 'Lake scenery', 'Central hub'], lengthOfStay: '3–4 nights', pace: 'Relaxed',
+        gettingAround: 'High-speed rail connects to Taipei/Kaohsiung; a bus or hired driver reaches Sun Moon Lake.',
+        activities: ['Sun Moon Lake cable car and boat ride', 'Rainbow Village', 'Fengjia Night Market', 'Wenwu Temple', 'Taichung Park'] },
+      { id: 'kaohsiung', name: 'Kaohsiung', lon: 120.3014, lat: 22.6273, desc: 'A laid-back southern harbor city with a more relaxed pace than Taipei.',
+        oneLiner: 'A relaxed southern harbor city, with a slower pace than the capital.',
+        tags: ['Harbor city', 'Relaxed', 'Southern Taiwan'], lengthOfStay: '3–4 nights', pace: 'Relaxed',
+        gettingAround: 'A compact metro and light rail cover the main areas; walkable waterfront.',
+        activities: ['Lotus Pond temples', 'Pier-2 Art Center', 'Liuhe Night Market', 'Cijin Island beach', 'Dome of Light at Formosa Boulevard station'] },
+    ],
+    travelTimes: { 'taipei-taichung': { mode: 'train', short: '50min' }, 'taipei-kaohsiung': { mode: 'train', short: '1h30' }, 'taichung-kaohsiung': { mode: 'train', short: '50min' } },
+  },
+  {
+    id: 'japan', name: 'Japan', maxHubs: 3,
+    tags: ['Efficient trains', 'Cherry blossoms in April', 'Cities to countryside', 'Higher cost'],
+    oneLiner: "Cherry blossom season makes April one of Japan's most popular — and priciest — times to visit.",
+    vibe: "Japan's main islands are connected by an exceptionally punctual high-speed rail network, making multi-city trips straightforward even with a toddler. Tokyo is the dense, ultramodern capital; Kyoto holds the highest concentration of temples, shrines, and traditional architecture; Osaka is known for its food scene and slightly more relaxed pace. April is cherry blossom season in much of the country, which is beautiful but also the busiest and most expensive time of year to visit.",
+    shortFlight: '10–12 hrs, often nonstop', shortClimate: '12–20°C, mild, cherry blossom season',
+    costEstimate: '~$3,400–4,400 per person (flights + 3 weeks lodging — peak cherry blossom pricing)',
+    shortFood: 'Tap water is potable everywhere.', shortHealthcare: 'Excellent, modern system nationwide.',
+    shortCrowds: 'One of the busiest times of year (cherry blossoms).', shortBaby: 'Very stroller-friendly; trains have priority seating.',
+    flightTime: '10–12 hrs from the US West Coast, often nonstop to Tokyo or Osaka.',
+    climate: 'Mild spring weather; cherry blossoms typically peak from late March into mid-April depending on the region and year.',
+    foodWater: 'Tap water is potable nationwide. Food safety standards are high across restaurants and convenience stores alike.',
+    healthcare: 'An excellent, modern healthcare system with English-speaking services available in major cities.',
+    crowds: 'Cherry blossom season is one of the busiest and most expensive times of year to visit, especially in Kyoto.',
+    babyNotes: 'Very stroller- and family-friendly infrastructure; trains can be crowded during cherry blossom season, so timing around rush hour helps.',
+    hubHint: 'Click a pin to see details, then add it as a hub (up to 3).',
+    hubs: [
+      { id: 'tokyo', name: 'Tokyo', lon: 139.6917, lat: 35.6895, desc: 'The dense, ultramodern capital and most common international gateway.',
+        oneLiner: 'The capital — a mix of ultramodern districts and quiet traditional pockets.',
+        tags: ['Capital', 'Ultramodern', 'Gateway'], lengthOfStay: '4–5 nights', pace: 'Busy / fast',
+        gettingAround: 'An extensive, highly punctual train and metro network reaches almost everywhere.',
+        activities: ['Shinjuku Gyoen cherry blossoms', 'Senso-ji Temple, Asakusa', 'teamLab digital art museum', 'Ueno Park and zoo', 'Shibuya Crossing'] },
+      { id: 'kyoto', name: 'Kyoto', lon: 135.7681, lat: 35.0116, desc: 'The former imperial capital, with the highest concentration of temples and traditional architecture.',
+        oneLiner: 'The former imperial capital — temples, shrines, and traditional streets.',
+        tags: ['Temples', 'Traditional', 'Cherry blossoms'], lengthOfStay: '3–4 nights', pace: 'Relaxed',
+        gettingAround: 'Buses and a compact subway cover the city; many temple areas are walkable in sections.',
+        activities: ['Fushimi Inari Shrine', 'Arashiyama Bamboo Grove', 'Kiyomizu-dera Temple', 'Gion district evening walk', 'Philosopher\'s Path cherry blossoms'] },
+      { id: 'osaka', name: 'Osaka', lon: 135.5023, lat: 34.6937, desc: "Known for its food scene and a slightly more relaxed, casual pace than Tokyo.",
+        oneLiner: "Japan's food capital — a more casual, food-focused alternative gateway city.",
+        tags: ['Food scene', 'Casual pace', 'Alt gateway'], lengthOfStay: '3–4 nights', pace: 'Relaxed',
+        gettingAround: 'A comprehensive subway network covers the city easily.',
+        activities: ['Dotonbori street food district', 'Osaka Castle and park', 'Osaka Aquarium Kaiyukan', 'Universal Studios Japan (day trip)', 'Shitennoji Temple'] },
+    ],
+    travelTimes: { 'tokyo-kyoto': { mode: 'train', short: '2h15' }, 'tokyo-osaka': { mode: 'train', short: '2h30' }, 'kyoto-osaka': { mode: 'train', short: '15min' } },
+  },
+
+];
+
+class Component extends DCLogic {
+  state = { view: 'trips', activeTab: 'overview', compareMode: false, detailId: null, selectedHubs: {}, previewHub: {}, mapSelectedId: 'thailand', photoHubId: null, removedCountries: {} };
+
+  toggleShortlist(countryId) {
+    this.setState(s => {
+      const removed = { ...s.removedCountries };
+      if (removed[countryId]) delete removed[countryId]; else removed[countryId] = true;
+      const stillActive = s.activeTab === countryId && removed[countryId];
+      return { removedCountries: removed, activeTab: stillActive ? 'overview' : s.activeTab };
+    });
+  }
+
+  componentDidMount() {
+    this._onMapSelect = (e) => this.setState({ mapSelectedId: e.detail.id });
+    this._onHubSelect = (e) => { if (this.state.activeTab !== 'overview') this.setPreview(this.state.activeTab, e.detail.id); };
+    document.addEventListener('mapselect', this._onMapSelect);
+    document.addEventListener('hubselect', this._onHubSelect);
+  }
+  componentWillUnmount() {
+    document.removeEventListener('mapselect', this._onMapSelect);
+    document.removeEventListener('hubselect', this._onHubSelect);
+  }
+
+  selectTab(id) { this.setState({ activeTab: id }); }
+  toggleHub(countryId, hubId, max) {
+    this.setState(s => {
+      const cur = s.selectedHubs[countryId] || [];
+      let next;
+      if (cur.includes(hubId)) next = cur.filter(h => h !== hubId);
+      else if (cur.length >= max) return s;
+      else next = [...cur, hubId];
+      return { selectedHubs: { ...s.selectedHubs, [countryId]: next } };
+    });
+  }
+  reorderHub(countryId, draggedId, targetId) {
+    if (draggedId === targetId) return;
+    this.setState(s => {
+      const list = [...(s.selectedHubs[countryId] || [])];
+      const from = list.indexOf(draggedId), to = list.indexOf(targetId);
+      if (from === -1 || to === -1) return s;
+      list.splice(from, 1);
+      list.splice(to, 0, draggedId);
+      return { selectedHubs: { ...s.selectedHubs, [countryId]: list } };
+    });
+  }
+  setPreview(countryId, hubId) {
+    this.setState(s => ({ previewHub: { ...s.previewHub, [countryId]: hubId } }));
+  }
+
+  renderVals() {
+    const st = this.state;
+    const factorList = c => FACTORS.map(f => ({ label: f.label, text: c[f.key] }));
+
+    const countries = COUNTRIES.map(c => {
+      const sel = st.selectedHubs[c.id] || [];
+      const previewId = st.previewHub[c.id];
+      const isActive = st.activeTab === c.id;
+
+      const hubsJson = JSON.stringify(c.hubs.map(h => ({ id: h.id, name: h.name, lon: h.lon, lat: h.lat })));
+
+      const selectedHubObjs = sel.map(id => c.hubs.find(h => h.id === id)).filter(Boolean).map((h, i) => ({
+        ...h,
+        preview: () => this.setPreview(c.id, h.id),
+        remove: (e) => { e.stopPropagation(); this.toggleHub(c.id, h.id, c.maxHubs); },
+        cardBorder: previewId === h.id ? 'oklch(0.55 0.12 40)' : 'oklch(0.9 0.006 95)',
+        onDragStart: (e) => { e.stopPropagation(); e.dataTransfer.setData('text/plain', h.id); e.dataTransfer.effectAllowed = 'move'; },
+        onDragOver: (e) => { e.preventDefault(); e.dataTransfer.dropEffect = 'move'; },
+        onDrop: (e) => { e.preventDefault(); e.stopPropagation(); this.reorderHub(c.id, e.dataTransfer.getData('text/plain'), h.id); },
+      }));
+
+      const previewSrc = previewId ? c.hubs.find(h => h.id === previewId) : null;
+      const previewHub = previewSrc ? {
+        id: previewSrc.id, name: previewSrc.name, desc: previewSrc.desc,
+        oneLiner: previewSrc.oneLiner, tags: previewSrc.tags.map(t => ({ text: t })),
+        lengthOfStay: previewSrc.lengthOfStay, pace: previewSrc.pace,
+        openPhotos: () => this.setState({ photoHubId: previewSrc.id }),
+        openDetail: () => this.setState({ hubDetailId: previewSrc.id }),
+        activities: previewSrc.activities.map(a => ({ text: a })),
+        isSelected: sel.includes(previewSrc.id),
+        actionLabel: sel.includes(previewSrc.id) ? 'Remove hub' : (sel.length >= c.maxHubs ? 'Hub limit reached' : 'Add as hub'),
+        actionBg: sel.includes(previewSrc.id) ? '#fff' : (sel.length >= c.maxHubs ? 'oklch(0.94 0.006 95)' : ACCENT),
+        actionColor: sel.includes(previewSrc.id) ? 'oklch(0.55 0.12 25)' : (sel.length >= c.maxHubs ? 'oklch(0.6 0.01 95)' : '#fff'),
+        actionBorder: sel.includes(previewSrc.id) ? '1px solid oklch(0.85 0.006 95)' : 'none',
+        action: (sel.includes(previewSrc.id) || sel.length < c.maxHubs) ? () => this.toggleHub(c.id, previewSrc.id, c.maxHubs) : () => {},
+      } : null;
+
+      return {
+        id: c.id, name: c.name,
+        tags: c.tags.map(t => ({ text: t })), oneLiner: c.oneLiner,
+        isActive, singleHub: !!c.singleHub, singleHubNote: c.singleHubNote, hubHint: c.hubHint,
+        maxHubs: c.maxHubs, selectedCount: sel.length,
+        selectedHubObjs, hasSelected: selectedHubObjs.length > 0,
+        hubsJson, selectedIdsJoined: sel.join(','), previewIdOrEmpty: previewId || '',
+        travelTimesJson: JSON.stringify(c.travelTimes),
+        previewHub, hasPreview: !!previewHub,
+      };
+    });
+
+    const shortlisted = COUNTRIES.filter(c => !st.removedCountries[c.id]);
+
+    const isOverview = st.activeTab === 'overview';
+    const tabs = [
+      { id: 'overview', name: 'Overview', select: () => this.selectTab('overview'),
+        bg: isOverview ? INK : 'transparent', color: isOverview ? '#fff' : INK, hoverStyle: isOverview ? {} : { background: NEUTRAL_LT } },
+      ...shortlisted.map(c => {
+        const active = st.activeTab === c.id;
+        return { id: c.id, name: c.name, select: () => this.selectTab(c.id),
+          bg: active ? INK : 'transparent', color: active ? '#fff' : INK, hoverStyle: active ? {} : { background: NEUTRAL_LT } };
+      }),
+    ];
+
+    const SHORT_KEYS = { flightTime: 'shortFlight', climate: 'shortClimate', foodWater: 'shortFood', healthcare: 'shortHealthcare', crowds: 'shortCrowds', babyNotes: 'shortBaby' };
+    const factorRows = FACTORS.map(f => ({ label: f.label, cells: shortlisted.map(c => ({ text: c[SHORT_KEYS[f.key]] })) }));
+    const countryNames = shortlisted.map(c => ({ name: c.name }));
+    const removedIdsJoined = Object.keys(st.removedCountries).join(',');
+
+    const msc = COUNTRIES.find(c => c.id === st.mapSelectedId) || COUNTRIES[0];
+    const mapSelected = {
+      id: msc.id, name: msc.name, shortFlight: msc.shortFlight, shortClimate: msc.shortClimate, costEstimate: msc.costEstimate,
+      tags: msc.tags.map(t => ({ text: t })), oneLiner: msc.oneLiner, vibe: msc.vibe,
+      hubList: msc.hubs.map((h, i) => ({ n: i + 1, name: h.name })),
+      openDetail: () => this.setState({ detailId: msc.id }),
+      planHubs: () => this.setState({ activeTab: msc.id }),
+      openPhotos: () => this.setState({ photoCountryId: msc.id }),
+      isRemoved: !!st.removedCountries[msc.id],
+      toggleShortlist: () => this.toggleShortlist(msc.id),
+      shortlistLabel: st.removedCountries[msc.id] ? 'Add back' : 'Remove',
+    };
+
+    let photoModal = null;
+    if (st.photoHubId) {
+      for (const c of COUNTRIES) {
+        const h = c.hubs.find(h => h.id === st.photoHubId);
+        if (h) { photoModal = { name: h.name, photos: [1, 2, 3, 4, 5, 6].map(n => ({ id: `photo-${h.id}-${n}`, label: `photo: ${h.name}` })) }; break; }
+      }
+    } else if (st.photoCountryId) {
+      const c = COUNTRIES.find(c => c.id === st.photoCountryId);
+      if (c) photoModal = { name: c.name, photos: [1, 2, 3, 4, 5, 6].map(n => ({ id: `photo-${c.id}-${n}`, label: `photo: ${c.name}` })) };
+    }
+
+    let hubDetail = null;
+    if (st.hubDetailId) {
+      for (const c of COUNTRIES) {
+        const h = c.hubs.find(h => h.id === st.hubDetailId);
+        if (h) {
+          hubDetail = {
+            name: h.name, lengthOfStay: h.lengthOfStay, pace: h.pace, desc: h.desc,
+            oneLiner: h.oneLiner, tags: h.tags.map(t => ({ text: t })),
+            gettingAround: h.gettingAround, activities: h.activities.map(a => ({ text: a })),
+          };
+          break;
+        }
+      }
+    }
+
+    const detailCountry = st.detailId ? COUNTRIES.find(c => c.id === st.detailId) : null;
+    const detail = detailCountry ? {
+      name: detailCountry.name, vibe: detailCountry.vibe, factorList: factorList(detailCountry),
+      planHubs: () => this.setState({ activeTab: detailCountry.id, detailId: null }),
+    } : null;
+
+    return {
+      isTripsList: st.view === 'trips', showDashboard: st.view === 'dashboard',
+      backToTrips: () => this.setState({ view: 'trips' }),
+      trips: [{ name: "Southeast Asia — Spring '27", subtitle: '3 weeks, April · 5 countries shortlisted', travelers: 'Luc, Femke & Floris (1.5yo)', open: () => this.setState({ view: 'dashboard' }) }],
+      tripFacts: [
+        { label: 'Travelers', value: 'Luc, Femke, Floris (1.5yo)' },
+        { label: 'Length', value: '3 weeks' },
+        { label: 'Target month', value: 'April (March & May also open)' },
+      ],
+      tabs, countries, isOverview, compareMode: st.compareMode,
+      setCards: () => this.setState({ compareMode: false }),
+      setTable: () => this.setState({ compareMode: true }),
+      cardsBg: !st.compareMode ? '#fff' : 'transparent', cardsColor: INK,
+      tableBg: st.compareMode ? '#fff' : 'transparent', tableColor: INK,
+      factorRows, countryNames, mapSelectedId: st.mapSelectedId, mapSelected, removedIdsJoined,
+      backToOverview: (e) => { e.preventDefault(); this.setState({ activeTab: 'overview' }); },
+      detail, closeDetail: () => this.setState({ detailId: null }),
+      hubDetail, closeHubDetail: () => this.setState({ hubDetailId: null }),
+      photoModal, closePhotos: () => this.setState({ photoHubId: null, photoCountryId: null }),
+      stop: (e) => e.stopPropagation(),
+    };
+  }
+}
+
+</script>
+</body>
+</html>
